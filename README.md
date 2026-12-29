@@ -55,7 +55,7 @@ that `authored/ns_trains/plugin.json` exists, and restart Tesserae.
 ## Good to know
 
 - Each refresh makes three requests to NS, or two for a station board. Answers are reused for 60
-  seconds. Your NS subscription sets how many requests you may make.
+  seconds. The list of station names is fetched once a month. Your NS subscription sets how many requests you may make.
 - If NS cannot be reached, the last answer is shown for up to 45 minutes, marked "Old data" after 5.
 - A disruption gets the banner when it affects at least two stations your direct trains pass, or a
   single station on the route. On a station board, anything that reaches the station counts.

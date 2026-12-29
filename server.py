@@ -12,6 +12,7 @@ from __future__ import annotations
 import contextlib
 import importlib.util
 import json
+import os
 import re
 import time
 import urllib.error
@@ -29,6 +30,9 @@ HTTP_TIMEOUT_S = 10
 FRESH_S = 60
 # How long the last good answer may stand in for a failed call.
 STALE_MAX_S = 45 * 60
+# Station names hardly ever change.
+NAMES_KEEP_S = 30 * 24 * 3600
+NAMES_RETRY_S = 10 * 60
 TZ = ZoneInfo("Europe/Amsterdam")
 STATION_CODE = re.compile(r"^[A-Z]{1,7}$")
 PHASE_PASSED = "4"
@@ -116,6 +120,36 @@ def _cached(cache: Path, fresh: bool, load: Any) -> tuple[Any, float]:
         cache.parent.mkdir(parents=True, exist_ok=True)
         cache.write_text(json.dumps(payload), encoding="utf-8")
     return payload, 0.0
+
+
+def _station_names(cache: Path, load: Any) -> dict[str, str]:
+    """Station names by code, from NS's station list.
+
+    A station board answer does not name its own station. Without the list the
+    code has to do, so a failure here is not worth an error.
+    """
+    names: dict[str, str] = {}
+    with contextlib.suppress(OSError, ValueError):
+        saved = json.loads(cache.read_text(encoding="utf-8"))
+        names = saved if isinstance(saved, dict) else {}
+        if time.time() - cache.stat().st_mtime < NAMES_KEEP_S:
+            return names
+    written = time.time()
+    try:
+        payload = load()
+        items = payload.get("payload") if isinstance(payload, dict) else None
+        for item in items if isinstance(items, list) else []:
+            name = (item.get("namen") or {}).get("lang") if isinstance(item, dict) else None
+            if name and item.get("code"):
+                names[str(item["code"]).upper()] = str(name)
+    except NSError:
+        # Keep what there is and ask again soon, but not at every refresh.
+        written += NAMES_RETRY_S - NAMES_KEEP_S
+    with contextlib.suppress(OSError):
+        cache.parent.mkdir(parents=True, exist_ok=True)
+        cache.write_text(json.dumps(names), encoding="utf-8")
+        os.utime(cache, (written, written))
+    return names
 
 
 # ---- Trips ----------------------------------------------------------------
@@ -391,14 +425,15 @@ def _samples() -> Any:
     return module
 
 
-def _station_name(payload: Any, end: str, code: str) -> str:
+def _station_name(payload: Any, end: str) -> str:
+    """The name of a station as the trips give it, or nothing."""
     for trip in _trip_list(payload):
         legs = trip.get("legs") or []
         if legs:
             station = legs[0 if end == "origin" else -1].get(end) or {}
             if station.get("name"):
                 return str(station["name"])
-    return {"UT": "Utrecht Centraal", "ASD": "Amsterdam Centraal"}.get(code, code)
+    return ""
 
 
 def fetch(
@@ -427,12 +462,14 @@ def fetch(
     trains_error = ""
     alerts_ok = True
     age = 0.0
+    names: dict[str, str] = {}
 
     if source.startswith("sample_"):
         from_code, to_code = "UT", "ASD"
         trips, at_from, at_to = _samples().payloads(source.removeprefix("sample_"), now)
         if board:
             trips, at_to = _samples().departures(source.removeprefix("sample_"), now), []
+        names = {code: name for code, (name, _) in _samples().STATIONS.items()}
     else:
         key = str(settings.get("api_key") or "").strip()
         if not key:
@@ -483,6 +520,10 @@ def fetch(
             alerts_ok = False
             if trains_error:
                 return {"error": str(err)}
+        if not _station_name(trips, "origin"):
+            names = _station_names(
+                data_dir / "stations.json", lambda: _request("v2/stations", {}, key, language)
+            )
 
     earliest = now + timedelta(minutes=walk)
     ends = {from_code} if board else {from_code, to_code}
@@ -492,8 +533,8 @@ def fetch(
         "today": now.date().isoformat(),
         "stale": age >= 5 * 60,
         "sample": source.startswith("sample_"),
-        "from": _station_name(trips, "origin", from_code),
-        "to": _station_name(trips, "destination", to_code),
+        "from": _station_name(trips, "origin") or names.get(from_code, from_code),
+        "to": _station_name(trips, "destination") or names.get(to_code, to_code),
         "trains": _departures(trips, earliest) if board else _trains(trips, earliest),
         "trains_error": trains_error,
         "alerts": _alerts(at_from, at_to, ends, _direct_route(trips), now, planned_days),

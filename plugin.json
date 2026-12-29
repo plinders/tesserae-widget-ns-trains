@@ -1,7 +1,7 @@
 {
   "tesserae_compat": "1.x",
   "name": "NS Trains",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "kind": "widget",
   "locales": ["en", "nl"],
   "description": "Next NS trains between two Dutch stations, or all departures from one, with delays, platform changes and cancellations, plus disruptions and planned works on the line and around the departure station.",

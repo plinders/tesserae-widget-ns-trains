@@ -38,6 +38,13 @@ class NS:
             "departures": trips,
             "station/UT": list(at_from) if isinstance(at_from, (list, tuple)) else at_from,
             "station/ASD": list(at_to) if isinstance(at_to, (list, tuple)) else at_to,
+            "station/GD": [],
+            "stations": {
+                "payload": [
+                    {"code": code, "namen": {"lang": name}}
+                    for code, (name, _) in samples.STATIONS.items()
+                ]
+            },
         }
         self.requests = []
 
@@ -251,7 +258,43 @@ def test_board_lists_every_direction(run):
     assert out["board"] and out["from"] == "Utrecht Centraal"
     assert len({t["direction"] for t in out["trains"]}) == 6
     urls = [req.full_url.split("/api/")[1].split("?")[0] for req in api.requests]
-    assert urls == ["v2/departures", "v3/disruptions/station/UT"]
+    assert urls == ["v2/departures", "v3/disruptions/station/UT", "v2/stations"]
+
+
+def test_board_names_its_station_and_asks_for_the_list_once(run):
+    api = NS(board())
+    for fresh in (False, True, True):
+        assert run(api, mode="departures", from_station="gd", fresh=fresh)["from"] == "Gouda"
+    assert sum("v2/stations" in req.full_url for req in api.requests) == 1
+
+
+@pytest.mark.parametrize("answer", [403, OSError("no route"), [], {"payload": [3, {"code": "GD"}]}])
+def test_board_without_station_list_shows_the_code(run, tmp_path, answer):
+    api = NS(board())
+    api.answers["stations"] = answer
+    for _ in range(3):
+        out = run(api, mode="departures", from_station="GD", fresh=True)
+        assert out["from"] == "GD" and out["trains"] and out["alerts_ok"]
+    assert sum("v2/stations" in req.full_url for req in api.requests) == 1
+
+
+def test_failed_station_list_is_asked_for_again_later(run, tmp_path):
+    api = NS(board())
+    good, api.answers["stations"] = api.answers["stations"], 503
+    assert run(api, mode="departures", from_station="GD")["from"] == "GD"
+    file = tmp_path / "stations.json"
+    os.utime(file, (file.stat().st_mtime - 11 * 60,) * 2)
+    api.answers["stations"] = good
+    assert run(api, mode="departures", from_station="GD")["from"] == "Gouda"
+    # An old list outlives a failed renewal.
+    os.utime(file, (time.time() - 40 * 24 * 3600,) * 2)
+    api.answers["stations"] = 503
+    assert run(api, mode="departures", from_station="GD")["from"] == "Gouda"
+
+
+def test_route_without_trains_still_names_both_stations(run):
+    out = run(NS({"trips": []}))
+    assert (out["from"], out["to"]) == ("Utrecht Centraal", "Amsterdam Centraal")
 
 
 def test_board_delay_platform_change_and_cancellation(run):
