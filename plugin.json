@@ -1,0 +1,101 @@
+{
+  "tesserae_compat": "1.x",
+  "name": "NS Trains",
+  "version": "0.3.0",
+  "kind": "widget",
+  "locales": ["en", "nl"],
+  "description": "Next NS trains between two Dutch stations, or all departures from one, with delays, platform changes and cancellations, plus disruptions and planned works on the line and around the departure station.",
+  "icon": "ph-train",
+  "category": "transport",
+  "supports": { "sizes": ["xs", "sm", "md", "lg"] },
+  "cell_options": [
+    {
+      "name": "source",
+      "type": "select",
+      "label": "Data",
+      "default": "live",
+      "help": "Live needs an NS API key in this widget's settings. The samples need no key and are marked as sample data on the panel.",
+      "choices": [
+        { "value": "live", "label": "Live from NS" },
+        { "value": "sample_normal", "label": "Sample: normal day" },
+        { "value": "sample_trouble", "label": "Sample: disruption" },
+        { "value": "sample_works", "label": "Sample: planned works" }
+      ]
+    },
+    {
+      "name": "mode",
+      "type": "select",
+      "label": "Show",
+      "default": "route",
+      "choices": [
+        { "value": "route", "label": "Trains between two stations" },
+        { "value": "departures", "label": "All departures from one station" }
+      ]
+    },
+    {
+      "name": "from_station",
+      "type": "string",
+      "label": "From",
+      "default": "UT",
+      "placeholder": "UT",
+      "help": "NS station code. Utrecht Centraal is UT."
+    },
+    {
+      "name": "to_station",
+      "type": "string",
+      "label": "To",
+      "default": "ASD",
+      "placeholder": "ASD",
+      "help": "NS station code. Amsterdam Centraal is ASD.",
+      "show_if": { "mode": "route" }
+    },
+    {
+      "name": "walk_minutes",
+      "type": "number",
+      "unit": "min",
+      "label": "Time to station",
+      "default": 0,
+      "help": "Hides trains you can no longer catch. 0 shows everything from now."
+    },
+    {
+      "name": "planned_days",
+      "type": "number",
+      "unit": "days",
+      "label": "Announce works",
+      "default": 3,
+      "help": "How many days ahead to announce planned engineering works. 0 shows only works happening now."
+    },
+    {
+      "name": "language",
+      "type": "select",
+      "label": "NS text language",
+      "default": "en",
+      "advanced": true,
+      "help": "Language to request for disruption texts. NS may still answer in Dutch.",
+      "choices": [
+        { "value": "en", "label": "English" },
+        { "value": "nl", "label": "Nederlands" }
+      ]
+    },
+    {
+      "name": "title",
+      "type": "string",
+      "label": "Title",
+      "default": "",
+      "advanced": true,
+      "help": "Replaces the station names in the title bar."
+    }
+  ],
+  "settings": [
+    {
+      "name": "api_key",
+      "type": "string",
+      "label": "NS API key",
+      "secret": true,
+      "default": "",
+      "help": "Primary key of your Ns-App subscription at apiportal.ns.nl."
+    }
+  ],
+  "render": { "dither": "none", "needs_network": true },
+  "requires": ["network:gateway.apiportal.ns.nl", "settings:plugin"]
+}

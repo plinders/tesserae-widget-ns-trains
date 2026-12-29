@@ -1,0 +1,23 @@
+{
+  "trains": "Treinen",
+  "departures_from": "Vertrek uit",
+  "via": "via",
+  "platform": "Spoor",
+  "platform_abbr": "Sp.",
+  "cancelled": "Rijdt niet",
+  "missed": "Overstap gemist",
+  "bus": "Bus",
+  "change": "overstap",
+  "changes": "overstappen",
+  "then": "daarna",
+  "as_of": "per",
+  "until": "tot",
+  "from": "vanaf",
+  "sample": "Voorbeelddata",
+  "old_data": "Oude gegevens",
+  "no_trains": "Geen treinen gevonden",
+  "all_clear": "Geen storingen",
+  "no_disruptions": "Geen storingen rond",
+  "unknown_disruptions": "Storingsinfo niet beschikbaar",
+  "more": "meer"
+}

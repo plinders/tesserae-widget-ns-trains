@@ -1,0 +1,23 @@
+{
+  "trains": "Trains",
+  "departures_from": "Departures from",
+  "via": "via",
+  "platform": "Platform",
+  "platform_abbr": "Pl.",
+  "cancelled": "Cancelled",
+  "missed": "Connection missed",
+  "bus": "Bus",
+  "change": "change",
+  "changes": "changes",
+  "then": "then",
+  "as_of": "as of",
+  "until": "until",
+  "from": "from",
+  "sample": "Sample data",
+  "old_data": "Old data",
+  "no_trains": "No trains found",
+  "all_clear": "No disruptions",
+  "no_disruptions": "No disruptions around",
+  "unknown_disruptions": "Disruption info unavailable",
+  "more": "more"
+}
